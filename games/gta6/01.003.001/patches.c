@@ -330,6 +330,41 @@ static const struct ng_patch_keep print[] = {
 static const uint64_t print_sum[] = { 0xd19daa0cd2b6a234ull, 0x2d77be576413370cull, 0x8e9d2527a86f6b9cull,
                                       0xc161fcf7aaacbc37ull, 0x50fa445cca88cd3cull };
 
+/* ViceTuner Ultrawide 21:9 / 32:9 (PPSA01547 / PPSA38500 01.003.001):
+ *   site 0x0097c07c: vmovss dword ptr [rbp - 0xef0], xmm1 (8 B)
+ *   cave 0x08ecb4e0 (28 B): push rax; mov eax, <float>; push rax; vmulss xmm1, xmm1, [rsp];
+ *                           add rsp, 8; pop rax; vmovss [rbp-0xef0], xmm1; ret; nop; nop
+ * Preserves rax, xmm2, and EFLAGS; needs no .bss SHM. */
+static const uint8_t uw_hook_was[8] = { 0xc5, 0xfa, 0x11, 0x8d, 0x10, 0xf1, 0xff, 0xff };
+static const uint8_t uw_hook_now[8] = { 0xe8, 0x5f, 0xf4, 0x54, 0x08, 0x90, 0x90, 0x90 };
+static const uint8_t uw_cave_was[28] = { 0 };
+static const uint8_t uw_cave_21_9[28] = {
+    0x50, 0xb8, 0xab, 0xaa, 0xaa, 0x3f, 0x50,
+    0xc5, 0xf2, 0x59, 0x0c, 0x24, 0x48, 0x83, 0xc4, 0x08, 0x58,
+    0xc5, 0xfa, 0x11, 0x8d, 0x10, 0xf1, 0xff, 0xff, 0xc3, 0x90, 0x90,
+};
+static const uint8_t uw_cave_32_9[28] = {
+    0x50, 0xb8, 0x00, 0x00, 0x00, 0x40, 0x50,
+    0xc5, 0xf2, 0x59, 0x0c, 0x24, 0x48, 0x83, 0xc4, 0x08, 0x58,
+    0xc5, 0xfa, 0x11, 0x8d, 0x10, 0xf1, 0xff, 0xff, 0xc3, 0x90, 0x90,
+};
+static const struct ng_patch_line uw_21_9_lines[2] = {
+    { 0x08ecb4e0, sizeof uw_cave_was, uw_cave_was, uw_cave_21_9 },
+    { 0x0097c07c, sizeof uw_hook_was, uw_hook_was, uw_hook_now },
+};
+static const struct ng_patch_line uw_32_9_lines[2] = {
+    { 0x08ecb4e0, sizeof uw_cave_was, uw_cave_was, uw_cave_32_9 },
+    { 0x0097c07c, sizeof uw_hook_was, uw_hook_was, uw_hook_now },
+};
+static const struct ng_patch_def gta6_003_opt[2] = {
+    { "vi-ultrawide-21-9", "Ultrawide 21:9", "HSgod (ViceTuner)", 7, 1, 2, uw_21_9_lines },
+    { "vi-ultrawide-32-9", "Ultrawide 32:9", "HSgod (ViceTuner)", 7, 1, 2, uw_32_9_lines },
+};
+static const struct ng_patch_switch gta6_003_sw[2] = {
+    { "vi_ultrawide", (uint16_t)offsetof(struct ng_cfg, vi_ultrawide), 1, "vi-ultrawide-21-9" },
+    { "vi_ultrawide", (uint16_t)offsetof(struct ng_cfg, vi_ultrawide), 2, "vi-ultrawide-32-9" },
+};
+
 extern const struct ng_game ng_game_gta6_01_003_001;
 
 const struct ng_patch_set ng_patch_set_gta6_01_003_001 = {
@@ -337,6 +372,10 @@ const struct ng_patch_set ng_patch_set_gta6_01_003_001 = {
     .patch = ng_gta6_01_003_001_patch,
     .count = NG_GTA6_01_003_001_PATCH_COUNT,
     .rules = rules,
+    .opt = gta6_003_opt,
+    .opt_count = sizeof gta6_003_opt / sizeof gta6_003_opt[0],
+    .sw = gta6_003_sw,
+    .sw_count = sizeof gta6_003_sw / sizeof gta6_003_sw[0],
     .xml_base = 0x400000,
     .xml_elf = "eboot.bin",
     .keep = keep,

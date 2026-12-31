@@ -120,8 +120,10 @@ const struct ng_game ng_game_gta6_01_003_001 = {
     /* the code segment's file part ends at 0x8ec92cc; its page at 0x8ecc000 */
     .pad_lo = 0x8ec9300,
     .pad_hi = 0x8ecc000,
-    /* VI-Patch has no version for 01.003.001: no other mod's pieces are known in this padding */
-    .pad_known = { { 0, 0 } },
+    /* VI-Patch has no version for 01.003.001; reserve our ViceTuner ultrawide aspect cave */
+    .pad_known = {
+        { 0x08ecb4e0, 28 }, /* ViceTuner ultrawide aspect cave (patches.c) */
+    },
     .pad_seen = { { 0, 0 } },
 
     /* the .bss tail 0xe6e1da8 .. 0xe6e4000 holds less than 01.002.001's (0x2258 bytes against 0x2b18). NG's shared
